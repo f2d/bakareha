@@ -258,26 +258,63 @@ sub build_pages()
 		{
 			read_thread($thread);
 
+			# deleted posts are included in postcount, skip them in total and shown
 			my $posts=$$thread{postcount};
-			my $images=grep { get_post_images($thread,$_) } 1..$posts;
-			my $curr_replies=$posts-1;
-			my $curr_images=$images;
-			my $max_replies=REPLIES_PER_THREAD;
-			my $max_images=(IMAGE_REPLIES_PER_THREAD or $images);
-			my $start=2;
 
-			# drop replies until we have few enough replies and images
-			while($curr_replies>$max_replies or $curr_images>$max_images)
+			my $total_replies=grep { get_post_text($thread,$_) } 2..$posts;
+			my $total_reply_images=grep { get_post_images($thread,$_) } 2..$posts;
+
+			my $max_replies=(REPLIES_PER_THREAD or $total_replies);
+			my $max_reply_images=(IMAGE_REPLIES_PER_THREAD or $total_reply_images);
+			my $start=1;
+
+			if($total_replies>$max_replies or $total_reply_images>$max_reply_images)
 			{
-				$curr_images-- if(get_post_images($thread,$start));
-				$curr_replies--;
-				$start++;
+				my $shown_replies=0;
+				my $shown_reply_images=0;
+
+				if($total_replies>$max_replies*2)
+				{
+					# add replies starting from last, until we have enough replies or images
+					$start=$posts;
+
+					while($start>1 and $shown_replies<$max_replies)
+					{
+						if(get_post_images($thread,$start))
+						{
+							last if ($shown_reply_images>=$max_reply_images);
+
+							$shown_reply_images++;
+							$shown_replies++;
+						}
+						elsif(get_post_text($thread,$start))
+						{
+							$shown_replies++;
+						}
+
+						$start--;
+					}
+				}
+				else
+				{
+					# drop replies until we have few enough replies and images
+					$shown_replies=$total_replies;
+					$shown_reply_images=$total_reply_images;
+
+					while($start<$posts and ($shown_replies>$max_replies or $shown_reply_images>$max_reply_images))
+					{
+						$start++;
+						$shown_reply_images-- if(get_post_images($thread,$start));
+						$shown_replies-- if(get_post_text($thread,$start));
+					}
+				}
+
+				$$thread{omit}=$total_replies-$shown_replies;
+				$$thread{omitimages}=$total_reply_images-$shown_reply_images;
 			}
 
-			filter_post_ranges($thread,"l$curr_replies",MAX_LINES_SHOWN);
-
-			$$thread{omit}=$posts-$curr_replies-1;
-			$$thread{omitimages}=$images-$curr_images;
+			my $last_replies=$posts-$start;
+			filter_post_ranges($thread,"l$last_replies",MAX_LINES_SHOWN);
 
 			$$thread{nextnum}=$$thread{num}%(THREADS_DISPLAYED)+1;
 			$$thread{prevnum}=($$thread{num}+(THREADS_DISPLAYED)-2)%(THREADS_DISPLAYED)+1;
@@ -1057,18 +1094,19 @@ sub abbreviate_post($$)
 {
 	my ($post,$lines)=@_;
 
+	if(0)
 #	if($post=~m!^(.*?<div class="replytext">)(.*?)(</div>.*$)!s)
-#	{
-#		my ($prefix,$comment,$postfix)=($1,$2,$3);
-#
-#		my $abbrev=abbreviate_html($comment,$lines,APPROX_LINE_LENGTH);
-#		return $prefix.$abbrev.$postfix if($abbrev);
-#	}
-#	else
-#	{
+	{
+		my ($prefix,$comment,$postfix)=($1,$2,$3);
+
+		my $abbrev=abbreviate_html($comment,$lines,APPROX_LINE_LENGTH);
+		return $prefix.$abbrev.$postfix if($abbrev);
+	}
+	else
+	{
 		my $a=abbreviate_html($post,$lines,APPROX_LINE_LENGTH);
 		return $a if($a and !is_nonwhitespace_text_eq($a, $post));
-#	}
+	}
 
 	return undef;
 }
