@@ -261,8 +261,23 @@ sub build_pages()
 			# deleted posts are included in postcount, skip them in total and shown
 			my $posts=$$thread{postcount};
 
-			my $total_replies=grep { get_post_text($thread,$_) } 2..$posts;
-			my $total_reply_images=grep { get_post_images($thread,$_) } 2..$posts;
+			my $total_replies=0;
+			my $total_reply_images=0;
+
+			my @post_exists=map {
+				($_ > 1
+				and get_post_text($thread,$_)
+				and ++$total_replies
+				) ? 1 : 0
+			} 0..$posts;
+
+			my @post_has_image=map {
+				($_ > 1
+				and $post_exists[$_]
+				and get_post_images($thread,$_)
+				and ++$total_reply_images
+				) ? 1 : 0
+			} 0..$posts;
 
 			my $max_replies=(REPLIES_PER_THREAD or $total_replies);
 			my $max_reply_images=(IMAGE_REPLIES_PER_THREAD or $total_reply_images);
@@ -278,34 +293,22 @@ sub build_pages()
 					# add replies starting from last, until we have enough replies or images
 					$start=$posts;
 
-					while($start>1 and $shown_replies<$max_replies)
+					while($start>1 and $shown_replies<$max_replies and $shown_reply_images<$max_reply_images)
 					{
-						if(get_post_images($thread,$start))
-						{
-							last if ($shown_reply_images>=$max_reply_images);
-
-							$shown_reply_images++;
-							$shown_replies++;
-						}
-						elsif(get_post_text($thread,$start))
-						{
-							$shown_replies++;
-						}
-
-						$start--;
+						++$shown_replies if($post_exists[$start]);
+						++$shown_reply_images if($post_has_image[$start]);
+						--$start;
 					}
-				}
-				else
-				{
-					# drop replies until we have few enough replies and images
+				} else {
+					# drop replies from beginning, until we have few enough replies and images
 					$shown_replies=$total_replies;
 					$shown_reply_images=$total_reply_images;
 
 					while($start<$posts and ($shown_replies>$max_replies or $shown_reply_images>$max_reply_images))
 					{
-						$start++;
-						$shown_reply_images-- if(get_post_images($thread,$start));
-						$shown_replies-- if(get_post_text($thread,$start));
+						++$start;
+						--$shown_replies if($post_exists[$start]);
+						--$shown_reply_images if($post_has_image[$start]);
 					}
 				}
 
