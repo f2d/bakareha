@@ -24,7 +24,7 @@
 body {margin: 0; padding: 12px; margin-bottom: auto;}
 code {white-space: pre-wrap; background-color: rgba(100, 40, 60, 0.1);}
 details > summary.open-js, label[for*="check-details"] {display: block;}
-details > summary:not(.open-js), label {cursor: pointer;}
+details > summary:not(.open-js), label, input[type=submit] {cursor: pointer;}
 form {margin-bottom: 0;}
 input[id*="check-details"] + label[for*="check-details"]::before {opacity: 0.5;}
 input[id*="check-details"], input[id*="check-details"]:not(:checked) ~ *:not([for*="check-details"]) {display: none;}
