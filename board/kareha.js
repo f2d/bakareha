@@ -129,6 +129,20 @@ function getParentByTagName(e, tagName) {
 	}
 }
 
+function getParentByClassName(e, className) {
+	var p,t;
+
+	while (e) if (
+		(p = e.parentNode)
+	&&	(t = p.className)
+	&&	(t.split(/\s+/g).indexOf(className) >= 0)
+	) {
+		return p;
+	} else {
+		e = p;
+	}
+}
+
 function toggle_display() {
 	for (var style, show, e, a = arguments, i = 0, k = a.length; i < k; i++) {
 		var arg = a[i];
@@ -547,6 +561,13 @@ function on_page_open(e) {
 		e.outerHTML = getFormattedTime(t);
 	}
 
+	if (
+		getOneById('maincommands')
+	||	getOneById('deletecontrols')
+	) {
+		return;
+	}
+
 	var a = getAllByClass('reflink');
 	var p,f,h,e,i = a.length;
 
@@ -564,6 +585,7 @@ function on_page_open(e) {
 
 	while (i--) if (
 		(p = a[i])
+	&&	!getParentByClassName(p, 'closed')
 	&&	(f = p.firstElementChild)
 	&&	(e = p.lastElementChild)
 	&&	(h = f.href)
