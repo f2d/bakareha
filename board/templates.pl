@@ -539,7 +539,6 @@ use constant REPLY_TEMPLATE => compile_template( q{
 
 
 use constant DELETED_TEMPLATE => compile_template( q{
-	<a name="<var $num>" title="<var $reason>"></a>
 });
 
 
